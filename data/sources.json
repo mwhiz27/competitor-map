@@ -1,0 +1,230 @@
+{
+ "nfl_rights": {
+  "title": "NFL agrees to new TV rights contracts reportedly worth $110B over 11 years",
+  "pub": "Bleacher Report / SBJ",
+  "date": "2021-03-18",
+  "url": "https://bleacherreport.com/articles/2936952-nfl-agrees-to-new-tv-rights-contracts-reportedly-worth-110b-over-11-years"
+ },
+ "nfl_partners": {
+  "title": "NFL announces TV deal with ESPN/ABC, Amazon, CBS, NBC, Fox",
+  "pub": "Sports Illustrated",
+  "date": "2021-03-18",
+  "url": "https://www.si.com/nfl/2021/03/18/nfl-announces-tv-deal-with-espn-abc-amazon-cbs-nbc-fox"
+ },
+ "nfl_tv": {
+  "title": "NFL sees second-highest regular-season average viewership since 1988",
+  "pub": "NFL.com",
+  "date": "2026-01",
+  "url": "https://nfl.com/news/nfl-sees-second-highest-regular-season-average-viewership-since-1988"
+ },
+ "nba_attend": {
+  "title": "NBA set 2nd-highest regular-season attendance mark in 2024-25",
+  "pub": "theScore",
+  "date": "2025-04",
+  "url": "https://www.thescore.com/nba/news/3268109/nba-set-2nd-highest-regular-season-attendance-mark-in-2024-25"
+ },
+ "nba_tv": {
+  "title": "NBA ratings down 2 percent in 2024-25 season",
+  "pub": "The Desk",
+  "date": "2025-04",
+  "url": "https://thedesk.net/2025/04/nba-ratings-down-2-percent-2024-25-season/"
+ },
+ "mlb_attend": {
+  "title": "MLB attendance reaches 71.4 million; three straight years of growth",
+  "pub": "MLB.com",
+  "date": "2025-09",
+  "url": "https://www.mlb.com/news/press-release-mlb-attendance-reaches-71-4-million-three-straight-years-of-growth-for-first-time-since-2007"
+ },
+ "nhl_attend": {
+  "title": "NHL sets regular-season attendance record in 2024-25",
+  "pub": "NHL.com",
+  "date": "2025-04",
+  "url": "https://www.nhl.com/news/nhl-sets-regular-season-attendance-record-in-2024-2025"
+ },
+ "nhl_rights": {
+  "title": "ESPN and Turner Sports to take over NHL broadcast",
+  "pub": "Axios",
+  "date": "2021-04-27",
+  "url": "https://www.axios.com/2021/04/27/hockey-nhl-broadcast-espn-turner-sports"
+ },
+ "mls_attend": {
+  "title": "MLS 30th regular season: strength, scale and fan engagement",
+  "pub": "MLSsoccer.com",
+  "date": "2025-10",
+  "url": "https://www.mlssoccer.com/news/mls-30th-regular-season-strength-scale-and-unmatched-fan-engagement"
+ },
+ "wnba_attend": {
+  "title": "WNBA breaks 3M attendance milestone in season's final week",
+  "pub": "Front Office Sports",
+  "date": "2025-09",
+  "url": "https://frontofficesports.com/wnba-breaks-3m-attendance-milestone-in-seasons-final-week/"
+ },
+ "wnba_tv": {
+  "title": "ESPN's monumental WNBA season sets new viewership records",
+  "pub": "ESPN Press Room",
+  "date": "2025-10",
+  "url": "https://espnpressroom.com/us/press-releases/2025/10/espns-monumental-wnba-season-sets-new-viewership-records/amp/"
+ },
+ "nwsl_rights": {
+  "title": "NWSL begins its future with $240M set of media rights",
+  "pub": "Front Office Sports",
+  "date": "2023",
+  "url": "https://frontofficesports.com/nwsl-begins-its-future-with-240m-set-of-media-rights"
+ },
+ "nwsl_attend": {
+  "title": "Despite attendance dip, NWSL exhibits overall growth",
+  "pub": "The GIST",
+  "date": "2025-11",
+  "url": "https://ca.thegistsports.com/article/despite-attendance-dip-nwsl-exhibits-overall-growth-driven-by-young-women-fans/"
+ },
+ "nascar_rights": {
+  "title": "Daytona 500 generates estimated $388.2M sponsorship revenue (incl. NASCAR $1.1B domestic media revenue)",
+  "pub": "GlobalData",
+  "date": "2025",
+  "url": "https://www.globaldata.com/media/sport/daytona-500-generates-estimated-388-2-million-sponsorship-revenue-2025-reveals-globaldata/"
+ },
+ "nascar_tv": {
+  "title": "NASCAR closes 2025 season averaging 2.45m viewers",
+  "pub": "BlackBook Motorsport",
+  "date": "2025-11",
+  "url": "https://www.blackbookmotorsport.com/news/nascar-tv-viewership-season-fox-nbc-tnt-prime-video-november-2025/"
+ },
+ "nascar_season": {
+  "title": "NASCAR 2025 season in numbers",
+  "pub": "BlackBook Motorsport",
+  "date": "2025-12",
+  "url": "https://www.blackbookmotorsport.com/features/nascar-2025-season-review-viewership-sponsorship-lawsuit/"
+ },
+ "f1_tv": {
+  "title": "ESPN finishes final Formula 1 season with all-time viewership record",
+  "pub": "ESPN Press Room",
+  "date": "2025-12",
+  "url": "https://espnpressroom.com/us/press-releases/2025/12/espn-finishes-final-formula-1-season-with-all-time-viewership-record/"
+ },
+ "f1_calendar": {
+  "title": "2025 Formula One World Championship calendar",
+  "pub": "Formula1.com",
+  "date": "2025",
+  "url": "https://www.formula1.com/en/racing/2025"
+ },
+ "ufc_events": {
+  "title": "UFC stats 2025 (events by country)",
+  "pub": "UFCalendar",
+  "date": "2025-12",
+  "url": "https://www.ufcalendar.com/stats/2025?org=ufc"
+ },
+ "ufc_review": {
+  "title": "UFC 2025: an incredible year",
+  "pub": "UFC.com",
+  "date": "2025-12",
+  "url": "https://www.ufc.com/news/ufc-2025-incredible-year-still-has-more-to-offer"
+ },
+ "wwe_netflix": {
+  "title": "WWE's Raw jumps to Netflix in $5 billion deal",
+  "pub": "Fortune",
+  "date": "2024-01-23",
+  "url": "https://fortune.com/2024/01/23/wwes-raw-jumps-to-netflix-in-5-billion-deal-ending-a-30-plus-year-run-on-linear-tv/"
+ },
+ "pga_rights": {
+  "title": "PGA Tour announces landmark domestic media rights portfolio",
+  "pub": "PGATOUR.com",
+  "date": "2020-03-09",
+  "url": "https://www.pgatour.com/news/2020/03/09/pga-tour-announces-landmark-domestic-media-rights-portfolio.html"
+ },
+ "golf_tv": {
+  "title": "PGA Tour and LIV Golf TV ratings data",
+  "pub": "Golf.com",
+  "date": "2025",
+  "url": "https://golf.com/news/pga-tour-liv-tv-ratings-data/"
+ },
+ "liv_fox": {
+  "title": "LIV Golf TV deal with Fox: 7 things to know",
+  "pub": "Golf.com",
+  "date": "2025-01",
+  "url": "https://golf.com/news/liv-golf-tv-deal-fox-7-things-know"
+ },
+ "liv_tv": {
+  "title": "LIV viewership 'disaster' vs PGA Tour",
+  "pub": "Awful Announcing",
+  "date": "2025",
+  "url": "https://awfulannouncing.com/golf/liv-viewership-disaster-pga-tour.html"
+ },
+ "liv_shutdown": {
+  "title": "LIV Golf shuts down after 5 years, ending its run on Fox Sports",
+  "pub": "TheWrap",
+  "date": "2026",
+  "url": "https://www.thewrap.com/culture-lifestyle/sports/liv-golf-shuts-down-fox-sports-tv-deal/"
+ },
+ "lpga_media": {
+  "title": "LPGA's media rights deals depend on PGA, NFL negotiations",
+  "pub": "Front Office Sports",
+  "date": "2025",
+  "url": "https://frontofficesports.com/article/lpgas-media-rights-deals-depend-on-pga-nfl-negotiations/"
+ },
+ "lpga_schedule": {
+  "title": "LPGA Tour 2025 tournament schedule",
+  "pub": "LPGA.com",
+  "date": "2025",
+  "url": "https://www.lpga.com/tournaments"
+ },
+ "tgl_tv": {
+  "title": "TGL's Season 1 ratings average 513K, outpace previous ESPN lineup",
+  "pub": "Front Office Sports",
+  "date": "2025-03",
+  "url": "https://frontofficesports.com/tgls-season-1-ratings-average-513k-outpace-previous-espn-lineup/"
+ },
+ "tgl_venue": {
+  "title": "WTGL debut puts two pro golf leagues in one 1,500-seat arena",
+  "pub": "MarketScale",
+  "date": "2026",
+  "url": "https://www.marketscale.com/industries/sports-entertainment/wtgls-debut-puts-two-pro-golf-leagues-in-one-1500-seat-arena"
+ },
+ "atp_media": {
+  "title": "ATP Media revenue tops $200m for 2023",
+  "pub": "SportCal",
+  "date": "2024",
+  "url": "https://www.sportcal.com/financial/atp-media-revenue-tops-200m-for-2023/"
+ },
+ "atp_calendar": {
+  "title": "ATP Tour 2025 tournament calendar",
+  "pub": "ATPTour.com",
+  "date": "2025",
+  "url": "https://www.atptour.com/en/tournaments"
+ },
+ "league_schedules": {
+  "title": "Official 2025 / 2024-25 league schedules (games = teams x games per team / 2)",
+  "pub": "League websites",
+  "date": "2025",
+  "url": null
+ },
+ "intl_games": {
+  "title": "International regular-season games: NFL (Sao Paulo, Dublin, London, Berlin, Madrid), NBA (Mexico City, Paris), MLB (Tokyo), NHL (Prague, Tampere)",
+  "pub": "League press releases",
+  "date": "2025",
+  "url": "https://operations.nfl.com/gameday/nfl-schedule/international-games/"
+ },
+ "founding": {
+  "title": "League founding / first season dates",
+  "pub": "League histories (Wikipedia summaries)",
+  "date": "2025",
+  "url": "https://en.wikipedia.org/wiki/Major_professional_sports_leagues_in_the_United_States_and_Canada"
+ },
+ "instagram": {
+  "title": "Official league Instagram profiles, follower counts (approximate, rounded)",
+  "pub": "Instagram",
+  "date": "2026",
+  "url": "https://www.instagram.com/"
+ },
+ "rights_misc": {
+  "title": "Reported US national rights fees: NBA (ESPN ~$1.4B + TNT ~$1.2B, 2016-25); MLB (Fox $729M, ESPN $550M, TBS $535M, Apple $85M); MLS (Apple $250M/yr); WNBA (~$60M/yr, 2016-25 deal); UFC (ESPN $1.5B/5 yrs); F1 (ESPN ~$75-90M/yr)",
+  "pub": "Sports Business Journal reporting, as summarized by CNBC / FOS",
+  "date": "2016-2025",
+  "url": null
+ },
+ "partners_misc": {
+  "title": "2025 US national media partners per property (league broadcast pages)",
+  "pub": "League websites",
+  "date": "2025",
+  "url": null
+ }
+}
