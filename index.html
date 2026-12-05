@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategic Group Finder</title>
+<meta name="description" content="Clusters 16 US live-sports properties on sourced attributes with PCA and k-means, so the strategic groups come from the data instead of two asserted axes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f5f2; --surface:#fcfcfb; --surface-2:#f0efeb; --border:#e1dfd8;
+  --ink:#0b0b0b; --ink-2:#52514e; --ink-3:#7c7a74;
+  --accent:#2a78d6; --pos:#2a78d6; --neg:#eb6834; --grid:#e8e6e0;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#6250d6;
+  --est:#a15c00;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#121211; --surface:#1a1a19; --surface-2:#232321; --border:#34332f;
+    --ink:#f0efec; --ink-2:#c3c2b7; --ink-3:#8f8e86;
+    --accent:#3987e5; --pos:#3987e5; --neg:#d95926; --grid:#2c2b28;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9085e9;
+    --est:#e0a050;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#121211; --surface:#1a1a19; --surface-2:#232321; --border:#34332f;
+  --ink:#f0efec; --ink-2:#c3c2b7; --ink-3:#8f8e86;
+  --accent:#3987e5; --pos:#3987e5; --neg:#d95926; --grid:#2c2b28;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#9085e9;
+  --est:#e0a050;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:18px;margin:0 0 4px}
+h3{font-size:14px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
+p{margin:0 0 10px}
+.lede{color:var(--ink-2);max-width:760px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-top:16px}
+.sub{color:var(--ink-2);font-size:13px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.controls{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);font-size:13px;cursor:pointer;user-select:none}
+.chip input{margin:0;accent-color:var(--accent)}
+select,button{font:inherit;font-size:13px;padding:5px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--ink)}
+button{cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:820px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--surface-2);border-radius:10px;padding:12px}
+.kpi .n{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .l{font-size:12px;color:var(--ink-2)}
+svg text{fill:var(--ink);font-family:Inter,system-ui,sans-serif}
+.axis line,.axis path{stroke:var(--grid)}
+.mapbox{position:relative}
+#tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 16px rgba(0,0,0,.12);display:none;max-width:260px;z-index:5}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.group{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--surface-2)}
+.group .hd{display:flex;align-items:center;gap:8px;font-weight:600}
+.group .m{font-size:13px;margin:6px 0;color:var(--ink)}
+.group .t{font-size:12px;color:var(--ink-2)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--ink-2);font-size:12px}
+td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:"JetBrains Mono",monospace;font-size:12px;white-space:nowrap}
+.scroll{overflow-x:auto}
+.est{color:var(--est);font-weight:600}
+a{color:var(--accent)}
+.bar-row{display:grid;grid-template-columns:150px 1fr 48px;align-items:center;gap:8px;font-size:12px;margin:3px 0}
+.bar-track{position:relative;height:14px}
+.bar-track .mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--ink-3)}
+.bar{position:absolute;top:2px;height:10px;border-radius:3px}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:var(--surface-2);border:1px solid var(--border)}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.note{font-size:12px;color:var(--ink-3)}
+.callout{border-left:3px solid var(--accent);padding:8px 12px;background:var(--surface-2);border-radius:0 8px 8px 0;margin-top:10px}
+.mono{font-family:"JetBrains Mono",monospace;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Strategic Group Finder: US live-sports properties</h1>
+  <p class="lede">Most strategic group maps are two axes someone picked ahead of time. This one scores 16 properties that compete for US live-sports media dollars on up to nine sourced attributes. It then lets <b>PCA</b> choose the axes and <b>k-means</b> choose the groups. A Ward clustering and a drop-one-attribute test check whether the groups are real.</p>
+
+  <div class="card">
+    <h3>1 · Choose attributes and group count</h3>
+    <div class="controls" id="attrCtl"></div>
+    <div class="controls" style="margin-top:12px">
+      <label class="chip">Groups (k)
+        <select id="kSel"><option value="auto">Auto (best silhouette)</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+      </label>
+      <label class="chip"><input type="checkbox" id="logCtl" checked> Log-scale skewed attributes</label>
+      <button id="resetBtn">Reset to defaults</button>
+    </div>
+    <p class="note" style="margin-top:10px">Every attribute is z-scored (mean 0, SD 1) after the optional log transform, so no attribute dominates because of its units. Season basis: <span id="seasonNote"></span></p>
+  </div>
+
+  <div class="card">
+    <div class="kpis" id="kpis"></div>
+  </div>
+
+  <div class="card">
+    <h2>The map the data drew</h2>
+    <p class="sub">Each property is placed on the first two principal components. Colors are k-means groups, found in the full attribute space and not just these two axes. Shaded hulls outline each group. Hover over a point to see its values.</p>
+    <div class="mapbox"><svg id="map" role="img" aria-label="PCA scatter of sports properties colored by cluster"></svg><div id="tip"></div></div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>What the axes turned out to be</h2>
+      <p class="sub">Loadings: how strongly each attribute pushes a property along each axis. The axis names come from the largest loadings.</p>
+      <div id="axisNames"></div>
+      <div id="loadings"></div>
+    </div>
+    <div class="card">
+      <h2>The groups</h2>
+      <p class="sub">What sets each group apart: attributes where the group's average sits ≥ 0.6 SD from the overall mean.</p>
+      <div class="groups" id="groups"></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>How many groups?</h2>
+      <p class="sub">Mean silhouette for each k: how much closer a property sits to its own group than to the nearest other group (−1 to 1; above 0.25 counts as real structure). The last column is agreement between k-means and Ward clustering (adjusted Rand index; 1 = identical).</p>
+      <div class="scroll"><table id="kTable"></table></div>
+    </div>
+    <div class="card">
+      <h2>Robustness: drop one attribute</h2>
+      <p class="sub">Each attribute is removed in turn and the groups are re-run at the same k. ARI near 1 means the grouping doesn't depend on that one attribute. This matters most for attributes with many estimated cells.</p>
+      <div class="scroll"><table id="looTable"></table></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Data groups vs. the groups I would have drawn</h2>
+    <p class="sub">Before running anything I wrote down an intuitive grouping by sport family (below). The table puts it beside the data's groups. If they matched perfectly (ARI = 1), the tool would have told me nothing new.</p>
+    <div id="vsHand"></div>
+  </div>
+
+  <div class="card">
+    <h2>Attribute table with sources</h2>
+    <p class="sub"><span class="est">†</span> = estimate (value not publicly disclosed, so it is reconstructed from the cited context). Hover a cell to see its note. Source keys link to the list below.</p>
+    <div class="scroll"><table id="dataTable"></table></div>
+    <h3 style="margin-top:16px">Sources</h3>
+    <ol id="srcList" style="font-size:12px;color:var(--ink-2);padding-left:20px"></ol>
+  </div>
+
+  <div class="card">
+    <h2>Method and limits</h2>
+    <div id="method"></div>
+  </div>
+  <p class="note" style="margin-top:16px">Built for a BYU strategy course. All math runs in your browser (Jacobi eigen-decomposition, k-means++ with 200 seeded restarts, Ward linkage), with no server and no login.</p>
+</div>
+
+<script>
+const DATA = {"season_note": "2025 season (2024-25 for winter leagues NBA and NHL). Each cell: [value, source id, estimate flag, note].", "attributes": [{"key": "rights", "label": "US national media rights", "unit": "$M / yr", "log": true, "proxy": "Price tier / monetization", "default": true}, {"key": "tv", "label": "Avg US TV audience per national telecast", "unit": "M viewers", "log": true, "proxy": "Quality signal / demand", "default": true}, {"key": "attend", "label": "Avg live attendance per event", "unit": "fans", "log": true, "proxy": "Live-gate scale", "default": true}, {"key": "events", "label": "Official events per season", "unit": "events", "log": true, "proxy": "Product breadth / inventory", "default": true}, {"key": "countries", "label": "Countries hosting official events", "unit": "countries", "log": true, "proxy": "Geographic footprint", "default": true}, {"key": "stream", "label": "Streaming-native share of US national partners", "unit": "share 0-1", "log": false, "proxy": "Channel mix", "default": true}, {"key": "social", "label": "Instagram followers (league account)", "unit": "M", "log": true, "proxy": "Marketing intensity / reach", "default": true}, {"key": "age", "label": "Years since first season", "unit": "years", "log": false, "proxy": "Heritage / brand maturity", "default": true}, {"key": "indiv", "label": "Individual (1) vs team (0) competition", "unit": "binary", "log": false, "proxy": "Format (off by default: asserted, not measured)", "default": false}], "properties": [{"id": "NFL", "name": "NFL", "v": {"rights": [10000, "nfl_rights", 0, "$110B / 11 yrs (2023-33), reported"], "tv": [18.7, "nfl_tv", 0, "2025 regular season, Nielsen Big Data + Panel"], "attend": [69000, "league_schedules", 1, "~69K per game, rounded from team-level gate reports"], "events": [272, "league_schedules", 0, "32 teams x 17 / 2"], "countries": [6, "intl_games", 0, "US, Brazil, Ireland, UK, Germany, Spain"], "stream": [0.43, "nfl_partners", 0, "Amazon, Netflix, YouTube of 7 partners (CBS, Fox, NBC, ESPN/ABC)"], "social": [31, "instagram", 1, "approx."], "age": [105, "founding", 0, "1920"], "indiv": [0, "founding", 0, "team"]}}, {"id": "NBA", "name": "NBA", "v": {"rights": [2700, "rights_misc", 0, "ESPN ~$1.4B + TNT ~$1.2B (2016-25 deal in force for 2024-25)"], "tv": [1.53, "nba_tv", 0, "ABC/ESPN/TNT 2024-25"], "attend": [18147, "nba_attend", 0, "2024-25"], "events": [1230, "league_schedules", 0, "30 x 82 / 2"], "countries": [4, "intl_games", 0, "US, Canada, Mexico, France"], "stream": [0, "partners_misc", 0, "ESPN/ABC, TNT"], "social": [90, "instagram", 1, "approx."], "age": [79, "founding", 0, "1946-47"], "indiv": [0, "founding", 0, "team"]}}, {"id": "MLB", "name": "MLB", "v": {"rights": [1909, "rights_misc", 0, "Fox $729M + ESPN $550M + TBS $535M + Apple $85M + Roku ~$10M"], "tv": [1.8, "partners_misc", 1, "blend of Fox Saturday / ESPN Sunday Night windows, approx."], "attend": [29471, "mlb_attend", 0, "2025"], "events": [2430, "league_schedules", 0, "30 x 162 / 2"], "countries": [3, "intl_games", 0, "US, Canada, Japan (Tokyo Series)"], "stream": [0.4, "partners_misc", 0, "Apple, Roku of 5 (Fox, ESPN, TBS)"], "social": [10, "instagram", 1, "approx."], "age": [122, "founding", 0, "1903 (AL-NL agreement)"], "indiv": [0, "founding", 0, "team"]}}, {"id": "NHL", "name": "NHL", "v": {"rights": [625, "nhl_rights", 0, "ESPN ~$400M + TNT ~$225M"], "tv": [0.5, "partners_misc", 1, "ESPN/TNT regular season, approx."], "attend": [17540, "nhl_attend", 0, "23,014,458 / 1,312 games"], "events": [1312, "league_schedules", 0, "32 x 82 / 2"], "countries": [4, "intl_games", 0, "US, Canada, Czechia, Finland"], "stream": [0.33, "nhl_rights", 0, "ESPN+ exclusives of 3 (ESPN/ABC, TNT)"], "social": [7, "instagram", 1, "approx."], "age": [107, "founding", 0, "1917"], "indiv": [0, "founding", 0, "team"]}}, {"id": "MLS", "name": "MLS", "v": {"rights": [250, "rights_misc", 0, "Apple $2.5B / 10 yrs"], "tv": [0.3, "partners_misc", 1, "Fox linear windows; Apple does not publish audiences"], "attend": [21988, "mls_attend", 0, "2025"], "events": [510, "league_schedules", 0, "30 x 34 / 2"], "countries": [2, "league_schedules", 0, "US, Canada"], "stream": [0.5, "partners_misc", 0, "Apple of 2 (Fox)"], "social": [4.5, "instagram", 1, "approx."], "age": [29, "founding", 0, "1996"], "indiv": [0, "founding", 0, "team"]}}, {"id": "WNBA", "name": "WNBA", "v": {"rights": [60, "rights_misc", 0, "2016-25 deal; jumps to ~$200M/yr in 2026"], "tv": [1.2, "wnba_tv", 0, "ESPN networks, 49 telecasts"], "attend": [10954, "wnba_attend", 0, "2025, league record"], "events": [286, "league_schedules", 0, "13 x 44 / 2"], "countries": [1, "league_schedules", 0, "US"], "stream": [0.25, "partners_misc", 0, "Amazon of 4 (ESPN/ABC, CBS, ION)"], "social": [4, "instagram", 1, "approx."], "age": [29, "founding", 0, "1997"], "indiv": [0, "founding", 0, "team"]}}, {"id": "NWSL", "name": "NWSL", "v": {"rights": [60, "nwsl_rights", 0, "$240M / 4 yrs"], "tv": [0.214, "nwsl_attend", 0, "national broadcasts 2025"], "attend": [10900, "nwsl_attend", 1, "'above 10,000 for third straight season', approx."], "events": [182, "league_schedules", 0, "14 x 26 / 2"], "countries": [1, "league_schedules", 0, "US"], "stream": [0.4, "nwsl_rights", 0, "Amazon, Victory+ of 5 (CBS, ESPN, ION)"], "social": [1, "instagram", 1, "approx."], "age": [13, "founding", 0, "2013"], "indiv": [0, "founding", 0, "team"]}}, {"id": "NASCAR", "name": "NASCAR Cup", "v": {"rights": [1100, "nascar_rights", 0, "$7.7B / 7 yrs (Fox, NBC, Amazon, TNT)"], "tv": [2.45, "nascar_tv", 0, "2025 Cup season"], "attend": [55000, "nascar_season", 1, "NASCAR no longer publishes crowds; track-capacity estimate"], "events": [36, "nascar_season", 0, "Cup points races"], "countries": [2, "nascar_season", 0, "US, Mexico (Mexico City)"], "stream": [0.25, "nascar_rights", 0, "Amazon of 4"], "social": [5, "instagram", 1, "approx."], "age": [76, "founding", 0, "1949"], "indiv": [1, "founding", 0, "individual drivers"]}}, {"id": "F1", "name": "Formula 1", "v": {"rights": [85, "rights_misc", 1, "ESPN fee undisclosed, reported ~$75-90M; Apple from 2026 at $150M/yr"], "tv": [1.32, "f1_tv", 0, "ESPN 2025, record"], "attend": [270000, "f1_calendar", 1, "~6.5M per season / 24 race weekends (3-day gates)"], "events": [24, "f1_calendar", 0, "Grands Prix"], "countries": [21, "f1_calendar", 0, "24 races in 21 countries"], "stream": [0, "f1_tv", 0, "ESPN only"], "social": [30, "instagram", 1, "approx."], "age": [75, "founding", 0, "1950"], "indiv": [1, "founding", 0, "individual drivers"]}}, {"id": "UFC", "name": "UFC", "v": {"rights": [300, "rights_misc", 0, "ESPN $1.5B / 5 yrs; Paramount ~$1.1B/yr from 2026"], "tv": [0.8, "ufc_review", 1, "ESPN linear prelims; most cards ESPN+ (undisclosed)"], "attend": [9000, "ufc_events", 1, "mix of arena cards (~15-20K) and UFC Apex (~1K)"], "events": [42, "ufc_review", 0, "2025"], "countries": [12, "ufc_events", 0, "US, Australia, Canada, China, UAE, France, Mexico, UK, Brazil, Azerbaijan, Qatar, Saudi Arabia"], "stream": [0.5, "rights_misc", 0, "ESPN+ of 2 (ESPN)"], "social": [40, "instagram", 1, "approx."], "age": [32, "founding", 0, "1993"], "indiv": [1, "founding", 0, "individual fighters"]}}, {"id": "WWE", "name": "WWE", "v": {"rights": [990, "wwe_netflix", 0, "Netflix ~$500M + USA ~$287M + Peacock/ESPN PLEs ~$180M + CW ~$25M"], "tv": [1.4, "partners_misc", 1, "SmackDown on USA; Raw on Netflix not Nielsen-rated"], "attend": [10500, "partners_misc", 1, "weighted: Raw/SmackDown ~12K, NXT ~1K, PLEs ~40K"], "events": [168, "partners_misc", 0, "52 Raw + 52 SmackDown + 52 NXT + ~12 PLEs"], "countries": [10, "partners_misc", 1, "incl. Saudi Arabia, UK, France, Spain, Italy, Germany, Australia"], "stream": [0.5, "wwe_netflix", 0, "Netflix, Peacock of 4 (USA, CW)"], "social": [45, "instagram", 1, "approx."], "age": [72, "founding", 0, "1953"], "indiv": [1, "founding", 0, "individual performers"]}}, {"id": "PGA", "name": "PGA Tour", "v": {"rights": [700, "pga_rights", 0, "CBS/NBC/ESPN+ 9 yrs, ~$700M/yr reported"], "tv": [2.66, "golf_tv", 0, "final rounds, 26 events on CBS/NBC"], "attend": [100000, "pga_rights", 1, "tournament-week gates, not published consistently"], "events": [39, "pga_rights", 0, "FedExCup events"], "countries": [7, "pga_rights", 0, "US, Mexico, Bermuda, Dominican Rep., Canada, UK, Japan"], "stream": [0.33, "pga_rights", 0, "ESPN+ of 3 (CBS, NBC/Golf Channel)"], "social": [5, "instagram", 1, "approx."], "age": [57, "founding", 0, "1968"], "indiv": [1, "founding", 0, "individual golfers"]}}, {"id": "LIV", "name": "LIV Golf", "v": {"rights": [20, "liv_fox", 1, "fee undisclosed; reported as 'modest' (no fee under prior CW deal)"], "tv": [0.338, "liv_tv", 0, "17 Fox telecasts, 2025"], "attend": [45000, "liv_fox", 1, "3-day gates; Adelaide ~100K outlier"], "events": [14, "liv_fox", 0, "2025 schedule"], "countries": [9, "liv_fox", 0, "Saudi Arabia, Australia, Hong Kong, Singapore, US, Mexico, Korea, Spain, UK"], "stream": [0, "liv_fox", 0, "Fox only"], "social": [2, "instagram", 1, "approx."], "age": [4, "founding", 0, "2022"], "indiv": [1, "founding", 0, "individual (team overlay)"]}}, {"id": "LPGA", "name": "LPGA Tour", "v": {"rights": [15, "lpga_media", 1, "bundled in PGA Tour package, 'small percentage'; undisclosed"], "tv": [0.3, "lpga_media", 1, "Golf Channel / network final rounds, approx."], "attend": [25000, "lpga_schedule", 1, "tournament-week gates, approx."], "events": [33, "lpga_schedule", 0, "2025 official events"], "countries": [11, "lpga_schedule", 0, "US, Mexico, Thailand, Singapore, China, Malaysia, Korea, Japan, Canada, France, UK"], "stream": [0, "lpga_media", 0, "Golf Channel/NBC, CBS"], "social": [0.8, "instagram", 1, "approx."], "age": [75, "founding", 0, "1950"], "indiv": [1, "founding", 0, "individual golfers"]}}, {"id": "TGL", "name": "TGL", "v": {"rights": [15, "tgl_tv", 1, "ESPN fee undisclosed"], "tv": [0.513, "tgl_tv", 0, "Season 1 regular season"], "attend": [1500, "tgl_venue", 0, "SoFi Center capacity, sold out"], "events": [19, "tgl_tv", 0, "15 regular + 4 playoff matches"], "countries": [1, "tgl_venue", 0, "US (one arena)"], "stream": [0, "tgl_tv", 0, "ESPN/ABC"], "social": [0.4, "instagram", 1, "approx."], "age": [1, "founding", 0, "2025"], "indiv": [0, "founding", 0, "team"]}}, {"id": "ATP", "name": "ATP Tour", "v": {"rights": [50, "atp_media", 1, "ATP Media global $203M (2023); US Tennis Channel share undisclosed"], "tv": [0.15, "atp_media", 1, "Tennis Channel, approx."], "attend": [70000, "atp_calendar", 1, "Masters 1000 gates (300-450K) skew avg; 250s ~30-50K"], "events": [64, "atp_calendar", 0, "tour-level events"], "countries": [31, "atp_calendar", 1, "approx. from 2025 calendar"], "stream": [0, "atp_media", 0, "Tennis Channel"], "social": [6, "instagram", 1, "approx."], "age": [35, "founding", 0, "1990 (ATP Tour)"], "indiv": [1, "founding", 0, "individual players"]}}]};
+const SOURCES = {"nfl_rights": {"title": "NFL agrees to new TV rights contracts reportedly worth $110B over 11 years", "pub": "Bleacher Report / SBJ", "date": "2021-03-18", "url": "https://bleacherreport.com/articles/2936952-nfl-agrees-to-new-tv-rights-contracts-reportedly-worth-110b-over-11-years"}, "nfl_partners": {"title": "NFL announces TV deal with ESPN/ABC, Amazon, CBS, NBC, Fox", "pub": "Sports Illustrated", "date": "2021-03-18", "url": "https://www.si.com/nfl/2021/03/18/nfl-announces-tv-deal-with-espn-abc-amazon-cbs-nbc-fox"}, "nfl_tv": {"title": "NFL sees second-highest regular-season average viewership since 1988", "pub": "NFL.com", "date": "2026-01", "url": "https://nfl.com/news/nfl-sees-second-highest-regular-season-average-viewership-since-1988"}, "nba_attend": {"title": "NBA set 2nd-highest regular-season attendance mark in 2024-25", "pub": "theScore", "date": "2025-04", "url": "https://www.thescore.com/nba/news/3268109/nba-set-2nd-highest-regular-season-attendance-mark-in-2024-25"}, "nba_tv": {"title": "NBA ratings down 2 percent in 2024-25 season", "pub": "The Desk", "date": "2025-04", "url": "https://thedesk.net/2025/04/nba-ratings-down-2-percent-2024-25-season/"}, "mlb_attend": {"title": "MLB attendance reaches 71.4 million; three straight years of growth", "pub": "MLB.com", "date": "2025-09", "url": "https://www.mlb.com/news/press-release-mlb-attendance-reaches-71-4-million-three-straight-years-of-growth-for-first-time-since-2007"}, "nhl_attend": {"title": "NHL sets regular-season attendance record in 2024-25", "pub": "NHL.com", "date": "2025-04", "url": "https://www.nhl.com/news/nhl-sets-regular-season-attendance-record-in-2024-2025"}, "nhl_rights": {"title": "ESPN and Turner Sports to take over NHL broadcast", "pub": "Axios", "date": "2021-04-27", "url": "https://www.axios.com/2021/04/27/hockey-nhl-broadcast-espn-turner-sports"}, "mls_attend": {"title": "MLS 30th regular season: strength, scale and fan engagement", "pub": "MLSsoccer.com", "date": "2025-10", "url": "https://www.mlssoccer.com/news/mls-30th-regular-season-strength-scale-and-unmatched-fan-engagement"}, "wnba_attend": {"title": "WNBA breaks 3M attendance milestone in season's final week", "pub": "Front Office Sports", "date": "2025-09", "url": "https://frontofficesports.com/wnba-breaks-3m-attendance-milestone-in-seasons-final-week/"}, "wnba_tv": {"title": "ESPN's monumental WNBA season sets new viewership records", "pub": "ESPN Press Room", "date": "2025-10", "url": "https://espnpressroom.com/us/press-releases/2025/10/espns-monumental-wnba-season-sets-new-viewership-records/amp/"}, "nwsl_rights": {"title": "NWSL begins its future with $240M set of media rights", "pub": "Front Office Sports", "date": "2023", "url": "https://frontofficesports.com/nwsl-begins-its-future-with-240m-set-of-media-rights"}, "nwsl_attend": {"title": "Despite attendance dip, NWSL exhibits overall growth", "pub": "The GIST", "date": "2025-11", "url": "https://ca.thegistsports.com/article/despite-attendance-dip-nwsl-exhibits-overall-growth-driven-by-young-women-fans/"}, "nascar_rights": {"title": "Daytona 500 generates estimated $388.2M sponsorship revenue (incl. NASCAR $1.1B domestic media revenue)", "pub": "GlobalData", "date": "2025", "url": "https://www.globaldata.com/media/sport/daytona-500-generates-estimated-388-2-million-sponsorship-revenue-2025-reveals-globaldata/"}, "nascar_tv": {"title": "NASCAR closes 2025 season averaging 2.45m viewers", "pub": "BlackBook Motorsport", "date": "2025-11", "url": "https://www.blackbookmotorsport.com/news/nascar-tv-viewership-season-fox-nbc-tnt-prime-video-november-2025/"}, "nascar_season": {"title": "NASCAR 2025 season in numbers", "pub": "BlackBook Motorsport", "date": "2025-12", "url": "https://www.blackbookmotorsport.com/features/nascar-2025-season-review-viewership-sponsorship-lawsuit/"}, "f1_tv": {"title": "ESPN finishes final Formula 1 season with all-time viewership record", "pub": "ESPN Press Room", "date": "2025-12", "url": "https://espnpressroom.com/us/press-releases/2025/12/espn-finishes-final-formula-1-season-with-all-time-viewership-record/"}, "f1_calendar": {"title": "2025 Formula One World Championship calendar", "pub": "Formula1.com", "date": "2025", "url": "https://www.formula1.com/en/racing/2025"}, "ufc_events": {"title": "UFC stats 2025 (events by country)", "pub": "UFCalendar", "date": "2025-12", "url": "https://www.ufcalendar.com/stats/2025?org=ufc"}, "ufc_review": {"title": "UFC 2025: an incredible year", "pub": "UFC.com", "date": "2025-12", "url": "https://www.ufc.com/news/ufc-2025-incredible-year-still-has-more-to-offer"}, "wwe_netflix": {"title": "WWE's Raw jumps to Netflix in $5 billion deal", "pub": "Fortune", "date": "2024-01-23", "url": "https://fortune.com/2024/01/23/wwes-raw-jumps-to-netflix-in-5-billion-deal-ending-a-30-plus-year-run-on-linear-tv/"}, "pga_rights": {"title": "PGA Tour announces landmark domestic media rights portfolio", "pub": "PGATOUR.com", "date": "2020-03-09", "url": "https://www.pgatour.com/news/2020/03/09/pga-tour-announces-landmark-domestic-media-rights-portfolio.html"}, "golf_tv": {"title": "PGA Tour and LIV Golf TV ratings data", "pub": "Golf.com", "date": "2025", "url": "https://golf.com/news/pga-tour-liv-tv-ratings-data/"}, "liv_fox": {"title": "LIV Golf TV deal with Fox: 7 things to know", "pub": "Golf.com", "date": "2025-01", "url": "https://golf.com/news/liv-golf-tv-deal-fox-7-things-know"}, "liv_tv": {"title": "LIV viewership 'disaster' vs PGA Tour", "pub": "Awful Announcing", "date": "2025", "url": "https://awfulannouncing.com/golf/liv-viewership-disaster-pga-tour.html"}, "liv_shutdown": {"title": "LIV Golf shuts down after 5 years, ending its run on Fox Sports", "pub": "TheWrap", "date": "2026", "url": "https://www.thewrap.com/culture-lifestyle/sports/liv-golf-shuts-down-fox-sports-tv-deal/"}, "lpga_media": {"title": "LPGA's media rights deals depend on PGA, NFL negotiations", "pub": "Front Office Sports", "date": "2025", "url": "https://frontofficesports.com/article/lpgas-media-rights-deals-depend-on-pga-nfl-negotiations/"}, "lpga_schedule": {"title": "LPGA Tour 2025 tournament schedule", "pub": "LPGA.com", "date": "2025", "url": "https://www.lpga.com/tournaments"}, "tgl_tv": {"title": "TGL's Season 1 ratings average 513K, outpace previous ESPN lineup", "pub": "Front Office Sports", "date": "2025-03", "url": "https://frontofficesports.com/tgls-season-1-ratings-average-513k-outpace-previous-espn-lineup/"}, "tgl_venue": {"title": "WTGL debut puts two pro golf leagues in one 1,500-seat arena", "pub": "MarketScale", "date": "2026", "url": "https://www.marketscale.com/industries/sports-entertainment/wtgls-debut-puts-two-pro-golf-leagues-in-one-1500-seat-arena"}, "atp_media": {"title": "ATP Media revenue tops $200m for 2023", "pub": "SportCal", "date": "2024", "url": "https://www.sportcal.com/financial/atp-media-revenue-tops-200m-for-2023/"}, "atp_calendar": {"title": "ATP Tour 2025 tournament calendar", "pub": "ATPTour.com", "date": "2025", "url": "https://www.atptour.com/en/tournaments"}, "league_schedules": {"title": "Official 2025 / 2024-25 league schedules (games = teams x games per team / 2)", "pub": "League websites", "date": "2025", "url": null}, "intl_games": {"title": "International regular-season games: NFL (Sao Paulo, Dublin, London, Berlin, Madrid), NBA (Mexico City, Paris), MLB (Tokyo), NHL (Prague, Tampere)", "pub": "League press releases", "date": "2025", "url": "https://operations.nfl.com/gameday/nfl-schedule/international-games/"}, "founding": {"title": "League founding / first season dates", "pub": "League histories (Wikipedia summaries)", "date": "2025", "url": "https://en.wikipedia.org/wiki/Major_professional_sports_leagues_in_the_United_States_and_Canada"}, "instagram": {"title": "Official league Instagram profiles, follower counts (approximate, rounded)", "pub": "Instagram", "date": "2026", "url": "https://www.instagram.com/"}, "rights_misc": {"title": "Reported US national rights fees: NBA (ESPN ~$1.4B + TNT ~$1.2B, 2016-25); MLB (Fox $729M, ESPN $550M, TBS $535M, Apple $85M); MLS (Apple $250M/yr); WNBA (~$60M/yr, 2016-25 deal); UFC (ESPN $1.5B/5 yrs); F1 (ESPN ~$75-90M/yr)", "pub": "Sports Business Journal reporting, as summarized by CNBC / FOS", "date": "2016-2025", "url": null}, "partners_misc": {"title": "2025 US national media partners per property (league broadcast pages)", "pub": "League websites", "date": "2025", "url": null}};
+
+const ATTRS = DATA.attributes, P = DATA.properties, N = P.length;
+const SERIES = ['--s1','--s2','--s3','--s4','--s5','--s6'];
+const SHAPES = ['circle','square','triangle','diamond','cross','star'];
+const HAND = {NFL:'Big-4 team leagues',NBA:'Big-4 team leagues',MLB:'Big-4 team leagues',NHL:'Big-4 team leagues',
+  MLS:'Growth team leagues',WNBA:'Growth team leagues',NWSL:'Growth team leagues',
+  NASCAR:'Motorsport',F1:'Motorsport',UFC:'Combat / entertainment',WWE:'Combat / entertainment',
+  PGA:'Golf',LIV:'Golf',LPGA:'Golf',TGL:'Golf',ATP:'Tennis'};
+
+const state = {active: new Set(ATTRS.filter(a=>a.default).map(a=>a.key)), k:'auto', log:true};
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+// ---------- math ----------
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function matrix(keys, useLog){
+  const cols = keys.map(k=>{
+    const a = ATTRS.find(x=>x.key===k);
+    const raw = P.map(p=>p.v[k][0]);
+    const x = raw.map(v=> (useLog && a.log) ? Math.log(v) : v);
+    const m = x.reduce((s,v)=>s+v,0)/N;
+    const sd = Math.sqrt(x.reduce((s,v)=>s+(v-m)**2,0)/N) || 1;
+    return x.map(v=>(v-m)/sd);
+  });
+  return P.map((_,i)=>cols.map(c=>c[i]));
+}
+function jacobi(A){
+  const n=A.length, a=A.map(r=>r.slice()), V=a.map((_,i)=>a.map((_,j)=>i===j?1:0));
+  for(let sweep=0;sweep<100;sweep++){
+    let off=0; for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)off+=a[i][j]**2;
+    if(off<1e-14)break;
+    for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){
+      if(Math.abs(a[p][q])<1e-15)continue;
+      const th=(a[q][q]-a[p][p])/(2*a[p][q]);
+      const t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1));
+      const c=1/Math.sqrt(t*t+1), s=t*c;
+      for(let k=0;k<n;k++){const akp=a[k][p],akq=a[k][q];a[k][p]=c*akp-s*akq;a[k][q]=s*akp+c*akq;}
+      for(let k=0;k<n;k++){const apk=a[p][k],aqk=a[q][k];a[p][k]=c*apk-s*aqk;a[q][k]=s*apk+c*aqk;}
+      for(let k=0;k<n;k++){const vkp=V[k][p],vkq=V[k][q];V[k][p]=c*vkp-s*vkq;V[k][q]=s*vkp+c*vkq;}
+    }
+  }
+  const vals=a.map((r,i)=>r[i]);
+  const order=vals.map((v,i)=>i).sort((x,y)=>vals[y]-vals[x]);
+  return {vals:order.map(i=>vals[i]), vecs:order.map(i=>V.map(r=>r[i]))};
+}
+function pca(X){
+  const d=X[0].length, C=[...Array(d)].map(()=>Array(d).fill(0));
+  for(const r of X)for(let i=0;i<d;i++)for(let j=0;j<d;j++)C[i][j]+=r[i]*r[j]/N;
+  const {vals,vecs}=jacobi(C);
+  const total=vals.reduce((s,v)=>s+Math.max(v,0),0);
+  // sign convention: largest-magnitude loading is positive
+  vecs.forEach(v=>{let m=0;v.forEach(x=>{if(Math.abs(x)>Math.abs(m))m=x;}); if(m<0)v.forEach((x,i)=>v[i]=-x);});
+  const scores=X.map(r=>vecs.slice(0,2).map(v=>v.reduce((s,w,i)=>s+w*r[i],0)));
+  return {vals, vecs, total, scores, explained:vals.map(v=>v/total)};
+}
+const d2=(a,b)=>a.reduce((s,v,i)=>s+(v-b[i])**2,0);
+function kmeans(X,k,restarts=200){
+  const R=rng(20261205+k); let best=null;
+  for(let r=0;r<restarts;r++){
+    const C=[X[Math.floor(R()*N)].slice()];
+    while(C.length<k){
+      const D=X.map(x=>Math.min(...C.map(c=>d2(x,c)))), S=D.reduce((a,b)=>a+b,0);
+      let t=R()*S, i=0; while(i<N-1 && (t-=D[i])>0)i++; C.push(X[i].slice());
+    }
+    let lab=Array(N).fill(-1);
+    for(let it=0;it<100;it++){
+      const nl=X.map(x=>{let bi=0,bd=Infinity;C.forEach((c,j)=>{const dd=d2(x,c);if(dd<bd){bd=dd;bi=j;}});return bi;});
+      const same=nl.every((v,i)=>v===lab[i]); lab=nl;
+      for(let j=0;j<k;j++){const m=X.filter((_,i)=>lab[i]===j); if(m.length) C[j]=m[0].map((_,d)=>m.reduce((s,r)=>s+r[d],0)/m.length);}
+      if(same)break;
+    }
+    if(new Set(lab).size<k)continue;
+    const sse=X.reduce((s,x,i)=>s+d2(x,C[lab[i]]),0);
+    if(!best||sse<best.sse-1e-9)best={lab,sse};
+  }
+  return best;
+}
+function ward(X,k){
+  let cl=X.map((x,i)=>({m:[i],c:x.slice()}));
+  while(cl.length>k){
+    let bi=0,bj=1,bc=Infinity;
+    for(let i=0;i<cl.length;i++)for(let j=i+1;j<cl.length;j++){
+      const a=cl[i],b=cl[j], cost=a.m.length*b.m.length/(a.m.length+b.m.length)*d2(a.c,b.c);
+      if(cost<bc){bc=cost;bi=i;bj=j;}
+    }
+    const a=cl[bi],b=cl[bj],n=a.m.length+b.m.length;
+    cl[bi]={m:a.m.concat(b.m),c:a.c.map((v,d)=>(v*a.m.length+b.c[d]*b.m.length)/n)};
+    cl.splice(bj,1);
+  }
+  const lab=Array(N); cl.forEach((c,j)=>c.m.forEach(i=>lab[i]=j)); return lab;
+}
+function silhouette(X,lab){
+  const k=Math.max(...lab)+1; const s=X.map((x,i)=>{
+    const dist=j=>{const m=X.filter((_,t)=>lab[t]===j&&t!==i);return m.length?m.reduce((a,y)=>a+Math.sqrt(d2(x,y)),0)/m.length:0;};
+    if(lab.filter(l=>l===lab[i]).length===1)return 0;
+    const a=dist(lab[i]); let b=Infinity; for(let j=0;j<k;j++)if(j!==lab[i])b=Math.min(b,dist(j));
+    return (b-a)/Math.max(a,b);
+  });
+  return {mean:s.reduce((a,b)=>a+b,0)/N, each:s};
+}
+function ari(a,b){
+  const c2=n=>n*(n-1)/2, ka=[...new Set(a)], kb=[...new Set(b)];
+  let sij=0; const ra=ka.map(()=>0), rb=kb.map(()=>0);
+  ka.forEach((x,i)=>kb.forEach((y,j)=>{const n=a.filter((v,t)=>v===x&&b[t]===y).length; sij+=c2(n); ra[i]+=n; rb[j]+=n;}));
+  const sa=ra.reduce((s,n)=>s+c2(n),0), sb=rb.reduce((s,n)=>s+c2(n),0), e=sa*sb/c2(N), mx=(sa+sb)/2;
+  return mx===e?1:(sij-e)/(mx-e);
+}
+// relabel clusters so group 1 has the highest mean PC1 score (stable colors)
+function canon(lab,scores){
+  const k=Math.max(...lab)+1, m=[...Array(k)].map((_,j)=>{const s=scores.filter((_,i)=>lab[i]===j);return s.reduce((a,r)=>a+r[0],0)/s.length;});
+  const ord=m.map((v,j)=>j).sort((x,y)=>m[y]-m[x]); const map={}; ord.forEach((j,r)=>map[j]=r);
+  return lab.map(l=>map[l]);
+}
+function run(keys,k,useLog){
+  const X=matrix(keys,useLog), pc=pca(X);
+  const ks=[2,3,4,5,6].map(kk=>{const km=kmeans(X,kk); const sil=silhouette(X,km.lab); return {k:kk,lab:km.lab,sse:km.sse,sil:sil.mean,silEach:sil.each,ariWard:ari(km.lab,ward(X,kk))};});
+  const auto=ks.reduce((b,r)=>r.sil>b.sil+1e-9?r:b);
+  const pick=k==='auto'?auto:ks.find(r=>r.k===+k);
+  return {X,pc,ks,auto,pick,lab:canon(pick.lab,pc.scores)};
+}
+
+// ---------- UI ----------
+const fmt=(v,d=2)=>Math.abs(v)>=1000?Math.round(v).toLocaleString():(+v.toFixed(d)).toString();
+const attr=k=>ATTRS.find(a=>a.key===k);
+function axisName(vec,keys){
+  const l=keys.map((k,i)=>({k,w:vec[i]})).sort((a,b)=>Math.abs(b.w)-Math.abs(a.w));
+  const pos=l.filter(x=>x.w>0.3).map(x=>attr(x.k).proxy.split(' / ')[0].split(' (')[0]);
+  const neg=l.filter(x=>x.w<-0.3).map(x=>attr(x.k).proxy.split(' / ')[0].split(' (')[0]);
+  return {pos,neg,l};
+}
+function buildControls(){
+  const el=document.getElementById('attrCtl'); el.innerHTML='';
+  ATTRS.forEach(a=>{
+    const nEst=P.filter(p=>p.v[a.key][2]).length;
+    const lab=document.createElement('label'); lab.className='chip'; lab.title=`${a.label} (${a.unit}) - proxy for ${a.proxy}. ${nEst} of ${N} cells estimated.`;
+    lab.innerHTML=`<input type="checkbox" ${state.active.has(a.key)?'checked':''}> ${a.label.replace('Avg ','').replace(' (league account)','')}${nEst?` <span class="est" title="${nEst} estimated cells">${nEst}†</span>`:''}`;
+    lab.querySelector('input').onchange=e=>{ if(e.target.checked)state.active.add(a.key); else if(state.active.size>2)state.active.delete(a.key); else e.target.checked=true; render(); };
+    el.appendChild(lab);
+  });
+  document.getElementById('seasonNote').textContent=DATA.season_note.split('.')[0]+'.';
+}
+function shapePath(s,r){
+  const t=r*1.15;
+  switch(s){
+    case 'square':return `M${-r},${-r}h${2*r}v${2*r}h${-2*r}z`;
+    case 'triangle':return `M0,${-t}L${t*0.95},${t*0.7}L${-t*0.95},${t*0.7}z`;
+    case 'diamond':return `M0,${-t}L${t},0L0,${t}L${-t},0z`;
+    case 'cross':{const w=r*0.45;return `M${-w},${-r}h${2*w}v${r-w}h${r-w}v${2*w}h${-(r-w)}v${r-w}h${-2*w}v${-(r-w)}h${-(r-w)}v${-2*w}h${r-w}z`;}
+    case 'star':{let p='';for(let i=0;i<10;i++){const rr=i%2?r*0.5:t*1.05,a=Math.PI/5*i-Math.PI/2;p+=(i?'L':'M')+(rr*Math.cos(a)).toFixed(2)+','+(rr*Math.sin(a)).toFixed(2);}return p+'z';}
+    default:return `M${r},0A${r},${r} 0 1,1 ${-r},0A${r},${r} 0 1,1 ${r},0z`;
+  }
+}
+function hull(pts){
+  if(pts.length<3)return pts;
+  pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const lo=[],up=[];
+  for(const p of pts){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}
+  for(const p of pts.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);}
+  return lo.slice(0,-1).concat(up.slice(0,-1));
+}
+function groupName(j,R,keys){
+  const idx=R.lab.map((l,i)=>l===j?i:-1).filter(i=>i>=0);
+  const prof=keys.map((k,d)=>({k,z:idx.reduce((s,i)=>s+R.X[i][d],0)/idx.length})).sort((a,b)=>Math.abs(b.z)-Math.abs(a.z));
+  return {idx,prof};
+}
+function render(){
+  const keys=ATTRS.map(a=>a.key).filter(k=>state.active.has(k));
+  const R=run(keys,state.k,state.log); window.__R=R;
+  const k=R.pick.k, ex=R.pc.explained;
+
+  // KPIs
+  document.getElementById('kpis').innerHTML=[
+    [k, state.k==='auto'?'groups (auto: best silhouette)':'groups (chosen)'],
+    [(100*(ex[0]+ex[1])).toFixed(0)+'%', `variance shown on map (PC1 ${(100*ex[0]).toFixed(0)}% + PC2 ${(100*ex[1]).toFixed(0)}%)`],
+    [R.pick.sil.toFixed(2), 'mean silhouette (>0.25 = real structure)'],
+    [R.pick.ariWard.toFixed(2), 'k-means vs Ward agreement (ARI)']
+  ].map(([n,l])=>`<div class="kpi"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+
+  // Map
+  const svg=document.getElementById('map'), W=svg.parentElement.clientWidth, H=Math.max(360,Math.min(560,W*0.62)), m={l:46,r:20,t:16,b:44};
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.setAttribute('width',W); svg.setAttribute('height',H);
+  const xs=R.pc.scores.map(s=>s[0]), ys=R.pc.scores.map(s=>s[1]);
+  const pad=(a)=>{const mn=Math.min(...a),mx=Math.max(...a),p=(mx-mn)*0.12||1;return [mn-p,mx+p];};
+  const [x0,x1]=pad(xs),[y0,y1]=pad(ys);
+  const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r), Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+  const an1=axisName(R.pc.vecs[0],keys), an2=axisName(R.pc.vecs[1],keys);
+  let g='';
+  for(let t=Math.ceil(x0);t<=x1;t++)g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}" stroke="${css('--grid')}" ${t===0?'stroke-width="1.5"':''}/>`;
+  for(let t=Math.ceil(y0);t<=y1;t++)g+=`<line y1="${Y(t)}" y2="${Y(t)}" x1="${m.l}" x2="${W-m.r}" stroke="${css('--grid')}" ${t===0?'stroke-width="1.5"':''}/>`;
+  for(let j=0;j<k;j++){
+    const pts=R.pc.scores.filter((_,i)=>R.lab[i]===j).map(s=>[X(s[0]),Y(s[1])]);
+    const col=css(SERIES[j]);
+    if(pts.length>=3)g+=`<polygon points="${hull(pts).map(p=>p.join(',')).join(' ')}" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-opacity=".35" stroke-width="10" stroke-linejoin="round"/>`;
+    else if(pts.length===2)g+=`<line x1="${pts[0][0]}" y1="${pts[0][1]}" x2="${pts[1][0]}" y2="${pts[1][1]}" stroke="${col}" stroke-opacity=".2" stroke-width="16" stroke-linecap="round"/>`;
+    else g+=`<circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="13" fill="${col}" fill-opacity=".14"/>`;
+  }
+  const xl=`PC1 → ${an1.pos.slice(0,2).join(', ')||'—'}${an1.neg.length?'  ·  ← '+an1.neg.slice(0,2).join(', '):''}`;
+  const yl=`PC2 → ${an2.pos.slice(0,2).join(', ')||'—'}${an2.neg.length?'  ·  ← '+an2.neg.slice(0,2).join(', '):''}`;
+  g+=`<text x="${(m.l+W-m.r)/2}" y="${H-12}" text-anchor="middle" font-size="12" style="fill:var(--ink-2)">${xl}</text>`;
+  g+=`<text transform="translate(14,${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle" font-size="12" style="fill:var(--ink-2)">${yl}</text>`;
+  // labels: simple collision nudge
+  const placed=[];
+  R.pc.scores.forEach((s,i)=>{
+    const cx=X(s[0]),cy=Y(s[1]),j=R.lab[i];
+    g+=`<g class="pt" data-i="${i}" transform="translate(${cx},${cy})" style="cursor:pointer"><circle r="16" fill="transparent"/><path d="${shapePath(SHAPES[j],6)}" fill="${css(SERIES[j])}" stroke="${css('--surface')}" stroke-width="2"/></g>`;
+    let ly=cy-11, lx=cx; const w=P[i].name.length*6.6;
+    for(let tries=0;tries<6&&placed.some(b=>Math.abs(b.x-lx)<(b.w+w)/2+2&&Math.abs(b.y-ly)<13);tries++) ly = tries%2? cy-11-14*Math.ceil((tries+1)/2) : cy+20+14*Math.floor(tries/2);
+    placed.push({x:lx,y:ly,w});
+    g+=`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="12" font-weight="500" pointer-events="none" style="paint-order:stroke;stroke:var(--surface);stroke-width:3px">${P[i].name}</text>`;
+  });
+  svg.innerHTML=`<rect width="${W}" height="${H}" fill="${css('--surface')}"/>`+g;
+  const tip=document.getElementById('tip');
+  svg.querySelectorAll('.pt').forEach(el=>{
+    el.onmouseenter=e=>{const i=+el.dataset.i,p=P[i];
+      tip.innerHTML=`<b>${p.name}</b> · Group ${R.lab[i]+1}<br><span class="note">PC1 ${R.pc.scores[i][0].toFixed(2)}, PC2 ${R.pc.scores[i][1].toFixed(2)}, silhouette ${R.pick.silEach[i].toFixed(2)}</span><br>`+
+        keys.map(kk=>`${attr(kk).label}: <b>${fmt(p.v[kk][0])}</b>${p.v[kk][2]?' <span class="est">†</span>':''}`).join('<br>');
+      tip.style.display='block';};
+    el.onmousemove=e=>{const r=svg.parentElement.getBoundingClientRect();let x=e.clientX-r.left+14;if(x>r.width-270)x-=290;tip.style.left=x+'px';tip.style.top=(e.clientY-r.top+10)+'px';};
+    el.onmouseleave=()=>tip.style.display='none';
+  });
+  const gnames=[...Array(k)].map((_,j)=>groupName(j,R,keys));
+  document.getElementById('legend').innerHTML=gnames.map((gn,j)=>`<span><svg width="14" height="14" viewBox="-7 -7 14 14"><path d="${shapePath(SHAPES[j],5)}" fill="${css(SERIES[j])}"/></svg>Group ${j+1}: ${gn.idx.map(i=>P[i].name).join(', ')}</span>`).join('');
+
+  // Loadings
+  const lbar=(vec,title,ev)=>`<h3 style="margin-top:12px">${title} · ${(100*ev).toFixed(0)}% of variance</h3>`+keys.map((kk,i)=>({kk,w:vec[i]})).sort((a,b)=>b.w-a.w).map(({kk,w})=>{
+    const pct=Math.min(Math.abs(w),1)*50;
+    return `<div class="bar-row"><span title="${attr(kk).label}">${attr(kk).proxy.split(' (')[0]}</span><div class="bar-track"><div class="mid"></div><div class="bar" style="${w>=0?`left:50%`:`left:${50-pct}%`};width:${pct}%;background:var(${w>=0?'--pos':'--neg'})"></div></div><span class="mono" style="text-align:right">${w>=0?'+':''}${w.toFixed(2)}</span></div>`;}).join('');
+  const nm=an=>`<b>${an.pos.join(' + ')||'—'}</b>${an.neg.length?` vs. <b>${an.neg.join(' + ')}</b>`:''}`;
+  document.getElementById('axisNames').innerHTML=`<div class="callout"><div><span class="pill">PC1</span> high = ${nm(an1)}</div><div style="margin-top:4px"><span class="pill">PC2</span> high = ${nm(an2)}</div><div class="note" style="margin-top:4px">Lists attributes with |loading| &gt; 0.30. The sign of a component is arbitrary; the largest loading is shown as positive.</div></div>`;
+  document.getElementById('loadings').innerHTML=lbar(R.pc.vecs[0],'PC1',ex[0])+lbar(R.pc.vecs[1],'PC2',ex[1]);
+
+  // Groups
+  document.getElementById('groups').innerHTML=gnames.map((gn,j)=>{
+    const traits=gn.prof.filter(p=>Math.abs(p.z)>=0.6).slice(0,4).map(p=>`${p.z>0?'▲ high':'▼ low'} ${attr(p.k).proxy.split(' (')[0].toLowerCase()} <span class="mono">(${p.z>0?'+':''}${p.z.toFixed(1)})</span>`);
+    return `<div class="group"><div class="hd"><span class="dot" style="background:var(${SERIES[j]})"></span>Group ${j+1}</div><div class="m">${gn.idx.map(i=>P[i].name).join(', ')}</div><div class="t">${traits.join('<br>')||'near the overall average on every attribute'}</div></div>`;}).join('');
+
+  // k table
+  document.getElementById('kTable').innerHTML=`<tr><th>k</th><th>Silhouette</th><th>Within-group SSE</th><th>ARI vs Ward</th></tr>`+R.ks.map(r=>`<tr${r.k===k?' style="background:var(--surface-2);font-weight:600"':''}><td>${r.k}${r===R.auto?' ★':''}</td><td class="num">${r.sil.toFixed(3)}</td><td class="num">${r.sse.toFixed(1)}</td><td class="num">${r.ariWard.toFixed(2)}</td></tr>`).join('');
+
+  // LOO
+  const loo=keys.length>2?keys.map(drop=>{
+    const kk=keys.filter(x=>x!==drop), Xd=matrix(kk,state.log), km=kmeans(Xd,k,80);
+    const moved=P.filter((_,i)=>{ // members whose group-mates changed
+      const a=new Set(R.lab.map((l,t)=>l===R.lab[i]?t:-1).filter(t=>t>=0)), b=new Set(km.lab.map((l,t)=>l===km.lab[i]?t:-1).filter(t=>t>=0));
+      return a.size!==b.size||[...a].some(t=>!b.has(t));}).map(p=>p.name);
+    return {drop,a:ari(R.lab,km.lab),moved,est:P.filter(p=>p.v[drop][2]).length};
+  }):[];
+  document.getElementById('looTable').innerHTML=`<tr><th>Dropped</th><th>Est. cells</th><th>ARI</th><th>Properties whose group changed</th></tr>`+loo.map(r=>`<tr><td>${attr(r.drop).proxy.split(' (')[0]}</td><td class="num">${r.est}</td><td class="num">${r.a.toFixed(2)}</td><td>${r.moved.length?r.moved.join(', '):'<span class="note">none</span>'}</td></tr>`).join('');
+
+  // vs hand-drawn
+  const handNames=[...new Set(Object.values(HAND))], hl=P.map(p=>handNames.indexOf(HAND[p.id]));
+  const a=ari(hl,R.lab);
+  let t=`<div class="scroll"><table><tr><th>My hand-drawn group</th>${[...Array(k)].map((_,j)=>`<th><span class="dot" style="background:var(${SERIES[j]})"></span> Data group ${j+1}</th>`).join('')}</tr>`;
+  handNames.forEach((h,hi)=>{t+=`<tr><td>${h}</td>${[...Array(k)].map((_,j)=>`<td>${P.filter((p,i)=>hl[i]===hi&&R.lab[i]===j).map(p=>p.name).join(', ')}</td>`).join('')}</tr>`;});
+  t+=`</table></div><p class="callout">Agreement between my hand-drawn grouping and the data's (ARI): <b>${a.toFixed(2)}</b>. ${a>0.8?'The groups mostly match my intuition, so either this industry is genuinely legible or the attributes are too few.':a>0.3?'Partial overlap: the data keeps some sport families together and splits others.':'Low overlap: the data groups these properties by business model, not by sport.'}</p>`;
+  document.getElementById('vsHand').innerHTML=t;
+
+  // data table
+  const srcIds=[...new Set(P.flatMap(p=>ATTRS.map(a=>p.v[a.key][1])))];
+  document.getElementById('dataTable').innerHTML=`<tr><th>Property</th><th>Group</th>${ATTRS.map(a=>`<th title="${a.proxy}">${a.label}<br><span class="note">${a.unit}</span></th>`).join('')}</tr>`+
+    P.map((p,i)=>`<tr><td><b>${p.name}</b></td><td><span class="dot" style="background:var(${SERIES[R.lab[i]]})"></span> ${R.lab[i]+1}</td>${ATTRS.map(a=>{const c=p.v[a.key];return `<td class="num" title="${c[3].replace(/"/g,'&quot;')}">${fmt(c[0])}${c[2]?'<span class="est">†</span>':''}<br><a class="note" href="#src-${c[1]}">[${srcIds.indexOf(c[1])+1}]</a></td>`;}).join('')}</tr>`).join('');
+  document.getElementById('srcList').innerHTML=srcIds.map(id=>{const s=SOURCES[id];return `<li id="src-${id}">${s.pub}, “${s.title}” (${s.date})${s.url?` <a href="${s.url}" target="_blank" rel="noopener">link</a>`:''}</li>`;}).join('');
+
+  // method
+  document.getElementById('method').innerHTML=`
+  <p><b>Why both PCA and k-means.</b> They answer different questions. PCA picks the two directions that carry the most variance, so the axes are not chosen in advance. With ${keys.length} attributes, those two axes hold ${(100*(ex[0]+ex[1])).toFixed(0)}% of the information. K-means finds groups in the <i>full</i> ${keys.length}-dimensional space, so the groups don't depend on what the 2-D picture leaves out. The map is only the view; the clustering is the finding.</p>
+  <p><b>Why these settings.</b> Attributes are z-scored so that $10B of NFL rights and a 0.4 streaming share count equally. Six attributes with heavy right skew (rights, TV, attendance, events, countries, social) are log-transformed; otherwise the NFL alone would define PC1. K is chosen by mean silhouette rather than by eye. K-means++ runs 200 seeded restarts, so the result is the same every time the page loads. Ward hierarchical clustering is run as an independent check: if two different algorithms agree, the groups are less likely to be artifacts of the k-means starting points.</p>
+  <p><b>Limits, stated plainly.</b> (1) There are 16 rows and ${keys.length} columns, so a single property can move a cluster. Treat the groups as a hypothesis to test, not a census. (2) ${P.reduce((s,p)=>s+keys.filter(kk=>p.v[kk][2]).length,0)} of ${N*keys.length} active cells are estimates (marked †), concentrated in Instagram reach, attendance and undisclosed rights fees. The drop-one-attribute table shows how much the result depends on each. (3) Seasons are mixed: 2025 for most properties, 2024-25 for the NBA and NHL. (4) Every attribute carries equal weight, which is itself a judgment. (5) These are positions, not performance: a shared group means a similar business model, not similar profitability.</p>`;
+}
+document.getElementById('kSel').onchange=e=>{state.k=e.target.value;render();};
+document.getElementById('logCtl').onchange=e=>{state.log=e.target.checked;render();};
+document.getElementById('resetBtn').onclick=()=>{state.active=new Set(ATTRS.filter(a=>a.default).map(a=>a.key));state.k='auto';state.log=true;document.getElementById('kSel').value='auto';document.getElementById('logCtl').checked=true;buildControls();render();};
+let rt; window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,150);});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+{const hk=(location.hash.match(/k=(\d)/)||[])[1]; if(hk&&+hk>=2&&+hk<=6){state.k=hk;document.getElementById('kSel').value=hk;}}
+buildControls(); render();
+</script>
+</body>
+</html>
